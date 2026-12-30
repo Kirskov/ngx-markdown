@@ -53,10 +53,24 @@ jobs:
           path: coverage
           prefix: coverage
 
-      # Upload coverage to Coveralls
+      # Upload coverage to Coveralls using the official self-contained reporter
+      # instead of the unmaintained `coveralls` npm package
       - run:
           name: Push coverage artifacts
-          command: npm run coveralls
+          command: |
+            # Pinned release + checksum instead of piping the unversioned
+            # `coveralls.io/coveralls-linux.tar.gz` straight into tar: that URL
+            # always serves the latest build, so the binary running here could
+            # change without any commit. Bump COVERALLS_VERSION and CHECKSUM
+            # together from the release's coveralls-checksums.txt.
+            COVERALLS_VERSION=v0.6.22
+            COVERALLS_SHA256=cd042b63bcb2c03fd0fd3372c040507331f5013a997828071e2ab7f9584fc7d6
+            curl -fsSL -o coveralls.tar.gz \
+              "https://github.com/coverallsapp/coverage-reporter/releases/download/${COVERALLS_VERSION}/coveralls-linux.tar.gz"
+            echo "${COVERALLS_SHA256}  coveralls.tar.gz" | sha256sum --check --strict
+            sudo tar -xz -C /usr/local/bin -f coveralls.tar.gz
+            rm coveralls.tar.gz
+            coveralls report coverage/lcov.info
 
       # Type-check
       - run:
