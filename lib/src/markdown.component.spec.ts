@@ -1,6 +1,6 @@
 import { ElementRef, TemplateRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { first } from 'rxjs/operators';
 import { ClipboardRenderOptions } from './clipboard-options';
 import { MarkedKatexOptions } from './katex-options';
@@ -62,6 +62,56 @@ describe('MarkdownComponent', () => {
   });
 
   describe('src', () => {
+
+    it('should ignore the response of a previous src when src changes', () => {
+
+      const firstResponse = new Subject<string>();
+      const secondResponse = new Subject<string>();
+
+      spyOn(component, 'render').and.returnValue(Promise.resolve());
+      spyOn(markdownService, 'getSource').and.returnValues(firstResponse, secondResponse);
+
+      component.src = 'first.md';
+      component.ngOnChanges();
+      component.src = 'second.md';
+      component.ngOnChanges();
+
+      secondResponse.next('second');
+      firstResponse.next('first');
+
+      expect(component.render).toHaveBeenCalledOnceWith('second');
+    });
+
+    it('should ignore the response of a previous src when data is set', () => {
+
+      const response = new Subject<string>();
+
+      spyOn(component, 'render').and.returnValue(Promise.resolve());
+      spyOn(markdownService, 'getSource').and.returnValue(response);
+
+      component.src = 'file.md';
+      component.ngOnChanges();
+      component.data = 'data';
+      component.ngOnChanges();
+
+      response.next('file');
+
+      expect(component.render).toHaveBeenCalledOnceWith('data');
+    });
+
+    it('should cancel the pending request when destroyed', () => {
+
+      const response = new Subject<string>();
+
+      spyOn(markdownService, 'getSource').and.returnValue(response);
+
+      component.src = 'file.md';
+      component.ngOnChanges();
+      expect(response.observers.length).toBe(1);
+
+      fixture.destroy();
+      expect(response.observers.length).toBe(0);
+    });
 
     it('should call render with retreived content when set', () => {
 

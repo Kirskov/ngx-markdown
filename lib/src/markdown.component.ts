@@ -1,5 +1,5 @@
 import { AfterViewInit, Component, ElementRef, EventEmitter, inject, Input, OnChanges, OnDestroy, Output, PendingTasks, TemplateRef, Type, ViewContainerRef } from '@angular/core';
-import { Subject } from 'rxjs';
+import { Subject, Subscription } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ClipboardRenderOptions } from './clipboard-options';
 import { MarkedKatexOptions } from './katex-options';
@@ -17,6 +17,7 @@ export class MarkdownComponent implements OnChanges, AfterViewInit, OnDestroy {
   markdownService = inject(MarkdownService);
   viewContainerRef = inject(ViewContainerRef);
   private pendingTasks = inject(PendingTasks);
+  private sourceSubscription: Subscription | undefined;
 
   protected static ngAcceptInputType_clipboard: boolean | '';
   protected static ngAcceptInputType_emoji: boolean | '';
@@ -112,6 +113,9 @@ export class MarkdownComponent implements OnChanges, AfterViewInit, OnDestroy {
   }
 
   loadContent(): void {
+    // a slow response must not replace newer content
+    this.sourceSubscription?.unsubscribe();
+
     if (this.data != null) {
       this.handleData();
       return;
@@ -133,6 +137,7 @@ export class MarkdownComponent implements OnChanges, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.sourceSubscription?.unsubscribe();
     this.destroyed$.next();
     this.destroyed$.complete();
   }
@@ -195,7 +200,7 @@ export class MarkdownComponent implements OnChanges, AfterViewInit, OnDestroy {
   }
 
   private handleSrc(): void {
-    this.markdownService
+    this.sourceSubscription = this.markdownService
       .getSource(this.src!)
       .subscribe({
         next: markdown => {
