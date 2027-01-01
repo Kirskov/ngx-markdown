@@ -1115,6 +1115,28 @@ describe('MarkdownService', () => {
 
       });
 
+      it('should not add an empty line to code block when src content ends with a newline', () => {
+
+        const mockSrc = './src-example/file.cpp';
+        const useCases = [
+          { response: 'response-x\n', expected: 'response-x' },
+          { response: 'response-x\r\n', expected: 'response-x' },
+          { response: 'response-x\n\n', expected: 'response-x\n' },
+        ];
+
+        useCases.forEach(({ response, expected }) => {
+          let source: string | undefined;
+
+          markdownService
+            .getSource(mockSrc)
+            .subscribe(data => source = data);
+
+          http.expectOne(mockSrc).flush(response);
+
+          expect(source).toBe('```cpp\n' + expected + '\n```');
+        });
+      });
+
       it('should return src content without language tick when file extension is .md', () => {
 
         const mockSrc = './src-example/file.md';

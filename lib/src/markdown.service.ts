@@ -343,8 +343,10 @@ export class MarkdownService {
       ? lastUrlSegment.substring(lastDotIndex + 1)
       : '';
 
+    // remove the trailing newline of the file as one is already added before
+    // the closing fence, otherwise the code block would end with an empty line
     return !!extension && extension !== 'md'
-      ? '```' + extension + '\n' + markdown + '\n```'
+      ? '```' + extension + '\n' + markdown.replace(/\r?\n$/, '') + '\n```'
       : markdown;
   }
 
